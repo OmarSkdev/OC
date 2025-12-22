@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
-import Proveedor from "Proveedor";
+
+
 
 const ItemSchema = new mongoose.Schema({
     descripcion: String,
