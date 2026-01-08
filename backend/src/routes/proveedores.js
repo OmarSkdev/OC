@@ -20,26 +20,14 @@ const validarProveedor = [
     }
 ]
 
-
-router.post("/proveedor", validarProveedor,
+//CREAR
+router.post("/proveedor", [checkAuth, ...validarProveedor],
     async(req, res) => {
         try {
 
-            const { razonSocial, rut } = req.body;
-            const proveedor = await Proveedor.findOne({ 
-                $or: [
-                    { razonSocial },
-                    { rut }
-                ]
-            });
-
-            if (!proveedor) {
-                return res.status(401).json({message: "Proveedor No Existe"});
-            }
-
-            res.json({ message: "Proveedor encontrado",
-                proveedor
-            });
+            const nuevoProveedor = new Proveedor(req.body);
+            await nuevoProveedor.save();
+            res.status(201).json(nuevoProveedor);            
             
         } catch (error) {
             console.error(error);
@@ -70,26 +58,20 @@ router.get("/proveedor/:id", async (req ,res) => {
 });
 
 // 4. UPDATE: Actualizar estado o datos de la orden
-router.put("/proveedor/:id", validarProveedor, async(req, res) => {
+router.put("/proveedor/:id", [checkAuth, ...validarProveedor], async(req, res) => {
     try {
-        const proveedorActualizado = await Proveedor.findByIdAndUpdate(
-            req.params.id,
-            { $set: req.body },
-            { new: true }
-        );
-        if (!proveedorActualizado) return res.status(404).json({ message: "Proveedor no encontrada" });
-        res.json(proveedorActualizado);
+        const actualizado = await Proveedor.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        res.json(actualizado);
     } catch (error) {
         res.status(500).json({ message: "Error al actualizar la orden" });
     }
 });
 
-// 5. DELETE: Eliminar una orden
-router.delete("/proveedor/:id", async (req, res) => {
+// 5. DELETE: Eliminar un proveedor
+router.delete("/proveedor/:id", checkAuth ,async (req, res) => {
     try {
-        const proveedorEliminado = await Proveedor.findByIdAndDelete(req.params.id);
-        if (!proveedorEliminado) return res.status(404).json({ mensaje: "Proveedor no encontrado"});
-        res.json({ mensaje: "Orden eliminada con éxito" })
+        await Proveedor.findByIdAndDelete(req.params.id);
+        res.json({ mensaje: "Proveedor eliminado con éxito" })
     } catch (error) {
         res.status(500).json({ message: "Error al eliminar el Proveedor" });
     }

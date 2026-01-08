@@ -1,5 +1,6 @@
 import express from "express";
 import dotenv from "dotenv";
+import cors from "cors";
 import conectarDB from "./config/db.js";
 import authRoutes from "./routes/auth.js";
 import provRoutes from "./routes/proveedores.js";
@@ -8,6 +9,10 @@ import ordenRoutes from "./routes/orden.js";
 dotenv.config();
 
 const app = express();
+// Configuración para permitir que React (puerto 5173) se conecte
+app.use(cors({
+    origin: 'http://localhost:5173'
+}));
 
 const PORT = process.env.PORT || 5000;
 

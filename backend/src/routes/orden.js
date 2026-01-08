@@ -15,13 +15,30 @@ router.post("/orden", async (req, res) => {
                 message: "Proveedor no existe"
             });
         }
+
+        // Calcular Total
+        // La fórmula aplicada es: $Total = \sum (cantidad \times precio)$
+        const totalCalculado = items.reduce((acu, item) => {
+            const precio = Number(item.precio) || 0;
+            const cantidad = Number(item.cantidad) || 0;
+            return acc + (precio * cantidad);
+        }, 0)
         //2️⃣ Crear orden
 
-        const orden = await Orden.create({
-            ...req.body
+        const nuevaOrden = new Orden({
+            proveedor,
+            items,
+            poNumero,
+            total: totalCalculado,
+            creadoPor: req.usuario._id // ID extraído del token JWT
         });
 
-        res.json(orden);
+        await nuevaOrden.save();
+
+        res.status(201).json({
+            message: 'Orden creada con éxito',
+            orden: nuevaOrden
+        });        
         
     } catch (error) {
         console.error(error);

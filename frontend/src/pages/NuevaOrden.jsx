@@ -1,0 +1,255 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Building2, List, Plus, Save, Trash2 } from "lucide-react";
+import clienteAxios from "../api/axios";
+import Swal from "sweetalert2";
+
+const NuevaOrden = () => {
+    const navigate = useNavigate();
+    const [proveedores, setProveedores] = useState([]);
+
+    // Estado principal de la OC
+    const [orden, setOrden] = useState({
+        numeroOC: '',
+        proveedor: '',
+        items: [],
+        descuento: 0,
+        notas: ''
+    });
+
+    // Estado para el item que se está escribiendo actualmente
+    const [itemActual, setItemActual] = useState({
+        descripcion: '',
+        cantidad: 1,
+        precio: 0        
+    });
+
+    useEffect(() => {
+        const obtenerProveedores = async () => {
+            try {
+                const {data} = await clienteAxios.get('/proveedores');
+                setProveedores(data);
+            } catch (error) {
+                console.error("Error al cargar Proveedores", error)
+            }
+        };
+        obtenerProveedores();
+    }, []);
+
+    const agregarItem = () => {
+        if (!itemActual.descripcion || itemActual.precio <= 0) {
+            return Swal.fire('Error', 'Debe ingresar descripción y precio válido', 'error');
+        }
+        setOrden({
+            ...orden,
+            items: [...orden.items, { ...itemActual, id: Date.now() }]
+        });
+        setItemActual({ descripcion: '', cantidad: 1, precio: 0 });
+    };
+
+    const eliminarItem = (id) => {
+        setOrden({
+            ...orden,
+            items: orden.items.filter(item => item.id !== id)
+        });
+    };
+
+    // LÓGICA DE CÁLCULOS GLOBALES
+    const calcularTotal = () => {
+        // 1. Suma bruta de todos los items
+        const subTotal = orden.items.reduce((acc, item) => {
+            return acc + (item.cantidad * item.precio);
+        }, 0);
+
+        // 2. Aplicar descuento al subtotal
+        const neto = subTotal - orden.descuento;
+
+        // 3. IVA sobre el neto (valor tras el descuento)
+        const iva = Math.round(neto * 0.19);
+        const total = neto + iva;
+
+        return { subTotal, neto, iva, total };
+    };
+
+    const { subTotal, neto, iva, total } = calcularTotal();
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (orden.items.length === 0) {
+            return Swal.fire('Error', 'La orden debe tener al menos un ítem', 'error');
+        }
+
+
+        try {
+            const token = localStorage.getItem('token');
+            const config = { headers: { "x-auth-token": token } };
+
+            const datosEnviar = { ...orden, subTotal, neto, iva, total };
+            await clienteAxios.post('/proveedor', datosEnviar, config);
+
+            Swal.fire('Guardado', 'Orden de Compra generada con éxito', 'success');
+            navigate('/ordenes');
+        } catch (error) {
+            Swal.fire('Error', error.response?.data?.msg || 'Error al guardar la OC', 'error');
+        }
+    };
+
+    return (
+        <div className='w-full max-w-(--breakpoint-2xl) mx-auto px-8 py-10 space-y-8 bg-gray-50 min-h-screen'>
+            {/* Cabecera idéntica a NuevoProveedor */}
+            <div className="flex items-center gap-4">
+                <Link to='/ordenes' className="p-2 hover:bg-white rounded-full transition-colors text-gray-500">
+                    <ArrowLeft size={24} />    
+                </Link>
+                <div>
+                    <h3 className="text-3xl font-bold text-gray-900">Nueva Orden de Compra</h3>
+                    <p className="text-gray-500">Gestión de ítems y cálculos de impuestos</p>
+                </div>
+            </div>
+            <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Datos Cabecera */}
+                <div className="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
+                            <Building2 size={16} className="text-blue-600" /> Proveedor
+                        </label>
+                        <select 
+                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
+                            value={orden.proveedor}
+                            onChange={e => setOrden({...orden, proveedor: e.target.value})}
+                            required
+                        >
+                        <option value="">--Seleccione Opción--</option>
+                        {proveedores.map(p => (
+                            <option key={p._id} value={p._id}>{p.razonSocial}</option>
+                        ))}                            
+                        </select>
+                    </div>
+                    <div className="space-y-2">
+                        <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
+                            <List size={16} className="text-blue-600" /> N° OC
+                        </label>
+                        <input
+                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
+                            value={orden.numeroOC}
+                            onChange={e => setOrden({...orden, numeroOC: e.target.value})}
+                            required
+                        />
+                    </div>
+                </div>
+
+                {/* Detalle de Ítems */}
+                <div className="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                        <div className="md:col-span-6 space-y-1">
+                            <span className="text-xs font-bold text-gray-500">Descripción</span>
+                            <input 
+                                className="w-full px-4 py-2 bg-gray-50 border rounded-lg"
+                                value={itemActual.descripcion}
+                                onChange={e => setItemActual({...itemActual, descripcion: e.target.value})}
+                            />
+                        </div>
+                        {/* CANTIDAD - Agregamos onChange */}
+                        <div className="md:col-span-2 space-y-1">
+                            <span className="text-xs font-bold text-gray-500">Cant.</span>
+                            <input 
+                                type="number"
+                                min="1"
+                                className="w-full px-4 py-2 bg-gray-50 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                                value={itemActual.cantidad}
+                                onChange={e => setItemActual({...itemActual, cantidad: Number(e.target.value)})}
+                            />
+                        </div>
+                        <div className="md:col-span-2 space-y-1">
+                            <span className="text-xs font-bold text-gray-500">Precio</span>
+                            <input 
+                                className="w-full px-4 py-2 bg-gray-50 border rounded-lg"
+                                value={itemActual.precio}
+                                onChange={e => setItemActual({...itemActual, precio: e.target.value})}
+                            />
+                        </div>
+                        <button 
+                            type="button"
+                            onClick={agregarItem}
+                            className="bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
+                        >
+                            <Plus size={18} /> Añadir
+                        </button>
+                    </div>
+                    <table className="w-full text-left mt-4">
+                        <thead className="bg-gray-50 text-gray-400 text-xs uppercase font-bold">
+                            <tr>
+                                <th className="px-4 py-3">Descripción</th>
+                                <th className="px-4 py-3 text-right">Cantidad</th>
+                                <th className="px-4 py-3 text-right">Precio</th>
+                                <th className="px-4 py-3 text-right">Subtotal</th>
+                                <th className="px-4 py-3 text-center"></th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                            {orden.items.map(item => (
+                                <tr key={item.id} className="text-sm">
+                                    <td className="px-4 py-3">{item.descripcion}</td>
+                                    <td className="px-4 py-3 text-right">${item.cantidad}</td>
+
+                                    <td className="px-4 py-3 text-right">${item.precio.toLocaleString('es-CL')}</td>
+                                    <td className="px-4 py-3 text-right">${(item.cantidad * item.precio).toLocaleString('es-CL')}</td>
+                                    <td className="px-4 py-3 text-center">
+                                        <button onClick={() => eliminarItem(item.id)} className="text-red-500"><Trash2 size={16}/></button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                {/*
+                 Totales y Descuento Global */}
+                <div className="flex flex-col md:flex-row gap-8">
+                    <div className="flex-1 bg-white p-8 rounded-3xl shadow-xl border border-gray-100 space-y-4">
+                        <h4 className="font-bold text-gray-700 flex items-center gap-2">Notas</h4>
+                        <textarea 
+                            className="w-full p-4 bg-gray-50 border border-gray-100 rounded-xl h-24 outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="Ej: Entrega en bodega central..."
+                            value={orden.notas}
+                            onChange={e => setOrden({...orden, notas: e.target.value})}
+                        />
+                        
+
+                        <div className="w-full md:w-96 bg-white p-8 rounded-3xl shadow-xl border border-gray-100 space-y-3">
+                            <div className="flex justify-between text-gray-600" >
+                                <span>Subtotal ítems:</span>
+                                <span>${subTotal.toLocaleString('es-CL')}</span>
+                            </div>
+                            <div className="space-y-1 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
+                                <label className="text-xs font-bold text-blue-600 uppercase">Descuento Global ($)</label>
+                                <input 
+                                    type="number"
+                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-right font-bold text-blue-700 outline-none focus:ring-2 focus:ring-blue-400"
+                                    value={orden.descuento}
+                                    onChange={e => setOrden({...orden, descuento: Number(e.target.value)})}
+                                />
+                            </div>
+                            <div className="flex justify-between font-bold text-gray-900 pt-2">
+                            <span>Neto:</span>
+                            <span>${neto.toLocaleString('es-CL')}</span>
+                            </div>
+                            <div className="flex justify-between text-gray-600">
+                                <span>IVA (19%):</span>
+                                <span>${iva.toLocaleString('es-CL')}</span>
+                            </div>
+                            <div className="flex justify-between text-3xl font-bold text-blue-600 border-t pt-4">
+                            <span>Total:</span>
+                            <span>${total.toLocaleString('es-CL')}</span>
+                        </div>
+                        <button type="submit" className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold shadow-lg hover:bg-blue-700 transition-all flex items-center justify-center gap-2 mt-4">
+                            <Save size={20}/> Guardar Orden
+                        </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    );
+};
+
+export default NuevaOrden;

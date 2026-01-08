@@ -63,7 +63,7 @@ router.post("/login",
         res.json({
             message: "Login exitoso",
             token, //enviamos el Token al cliente
-            user: { id: user._id, name: user.name }
+            user: { id: user._id, name: user.name, email: user.email}
         });
         
     } catch (error) {
