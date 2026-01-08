@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Building2, List, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Building2, List, Plus, Save, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import clienteAxios from "../api/axios";
 import Swal from "sweetalert2";
 
@@ -14,7 +14,8 @@ const NuevaOrden = () => {
         proveedor: '',
         items: [],
         descuento: 0,
-        notas: ''
+        notas: '',
+        esExenta: false
     });
 
     // Estado para el item que se está escribiendo actualmente
@@ -64,8 +65,8 @@ const NuevaOrden = () => {
         // 2. Aplicar descuento al subtotal
         const neto = subTotal - orden.descuento;
 
-        // 3. IVA sobre el neto (valor tras el descuento)
-        const iva = Math.round(neto * 0.19);
+        // 3. IVA sobre el neto (valor tras el descuento), Si es exenta, el IVA es 0
+        const iva = orden.esExenta ? 0 : Math.round(neto * 0.19);
         const total = neto + iva;
 
         return { subTotal, neto, iva, total };
@@ -73,8 +74,34 @@ const NuevaOrden = () => {
 
     const { subTotal, neto, iva, total } = calcularTotal();
 
+    // Convierte un número en string con puntos (ej: 10000 -> 10.000)
+    const formatearMiles = (valor) => {
+        if (!valor) return "";
+        return new Intl.NumberFormat("es-CL").format(valor);        
+    }
+
+    const handleSoloDigito = (valor, callback) => {
+        // Solo permite números (elimina todo lo que no sea dígito)
+        const soloNumeros = valor.replace(/\D/g, "");
+        callback(Number(soloNumeros));
+    }
+
+    // Limpia los puntos para que sea un número válido para JS (ej: 10.000 -> 10000)
+    const limpiarPuntos = (valor) => {
+        return valor.replace(/\./g, "");
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        // VALIDACIÓN: Total no puede ser negativo
+        if (total < 0) {
+            return Swal.fire({
+                icon: 'error',
+                title: 'Error de Cálculo',
+                text: 'El total de la orden no puede ser negativo. Revisa el descuento aplicado.'
+            });
+        }
+
         if (orden.items.length === 0) {
             return Swal.fire('Error', 'La orden debe tener al menos un ítem', 'error');
         }
@@ -96,7 +123,6 @@ const NuevaOrden = () => {
 
     return (
         <div className='w-full max-w-(--breakpoint-2xl) mx-auto px-8 py-10 space-y-8 bg-gray-50 min-h-screen'>
-            {/* Cabecera idéntica a NuevoProveedor */}
             <div className="flex items-center gap-4">
                 <Link to='/ordenes' className="p-2 hover:bg-white rounded-full transition-colors text-gray-500">
                     <ArrowLeft size={24} />    
@@ -106,6 +132,7 @@ const NuevaOrden = () => {
                     <p className="text-gray-500">Gestión de ítems y cálculos de impuestos</p>
                 </div>
             </div>
+
             <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Datos Cabecera */}
                 <div className="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -119,10 +146,10 @@ const NuevaOrden = () => {
                             onChange={e => setOrden({...orden, proveedor: e.target.value})}
                             required
                         >
-                        <option value="">--Seleccione Opción--</option>
-                        {proveedores.map(p => (
-                            <option key={p._id} value={p._id}>{p.razonSocial}</option>
-                        ))}                            
+                            <option value="">--Seleccione Opción--</option>
+                            {proveedores.map(p => (
+                                <option key={p._id} value={p._id}>{p.razonSocial}</option>
+                            ))}                            
                         </select>
                     </div>
                     <div className="space-y-2">
@@ -149,13 +176,12 @@ const NuevaOrden = () => {
                                 onChange={e => setItemActual({...itemActual, descripcion: e.target.value})}
                             />
                         </div>
-                        {/* CANTIDAD - Agregamos onChange */}
                         <div className="md:col-span-2 space-y-1">
                             <span className="text-xs font-bold text-gray-500">Cant.</span>
                             <input 
                                 type="number"
                                 min="1"
-                                className="w-full px-4 py-2 bg-gray-50 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                                className="w-full px-4 py-2 bg-gray-50 border rounded-lg outline-none"
                                 value={itemActual.cantidad}
                                 onChange={e => setItemActual({...itemActual, cantidad: Number(e.target.value)})}
                             />
@@ -163,19 +189,21 @@ const NuevaOrden = () => {
                         <div className="md:col-span-2 space-y-1">
                             <span className="text-xs font-bold text-gray-500">Precio</span>
                             <input 
+                                type="text"
                                 className="w-full px-4 py-2 bg-gray-50 border rounded-lg"
-                                value={itemActual.precio}
-                                onChange={e => setItemActual({...itemActual, precio: e.target.value})}
+                                value={formatearMiles(itemActual.precio)}
+                                onChange={e => handleSoloDigito(e.target.value, (v) => setItemActual({...itemActual, precio: v}))}
                             />
                         </div>
                         <button 
                             type="button"
                             onClick={agregarItem}
-                            className="bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
+                            className="md:col-span-2 bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
                         >
                             <Plus size={18} /> Añadir
                         </button>
                     </div>
+
                     <table className="w-full text-left mt-4">
                         <thead className="bg-gray-50 text-gray-400 text-xs uppercase font-bold">
                             <tr>
@@ -189,67 +217,104 @@ const NuevaOrden = () => {
                         <tbody className="divide-y">
                             {orden.items.map(item => (
                                 <tr key={item.id} className="text-sm">
-                                    <td className="px-4 py-3">{item.descripcion}</td>
-                                    <td className="px-4 py-3 text-right">${item.cantidad}</td>
-
+                                    <td className="px-4 py-3 font-medium">{item.descripcion}</td>
+                                    <td className="px-4 py-3 text-right">{item.cantidad}</td>
                                     <td className="px-4 py-3 text-right">${item.precio.toLocaleString('es-CL')}</td>
-                                    <td className="px-4 py-3 text-right">${(item.cantidad * item.precio).toLocaleString('es-CL')}</td>
+                                    <td className="px-4 py-3 text-right font-bold">${(item.cantidad * item.precio).toLocaleString('es-CL')}</td>
                                     <td className="px-4 py-3 text-center">
-                                        <button onClick={() => eliminarItem(item.id)} className="text-red-500"><Trash2 size={16}/></button>
+                                        <button onClick={() => eliminarItem(item.id)} className="text-red-500 hover:scale-110 transition-transform"><Trash2 size={16}/></button>
                                     </td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
-                {/*
-                 Totales y Descuento Global */}
+
                 <div className="flex flex-col md:flex-row gap-8">
-                    <div className="flex-1 bg-white p-8 rounded-3xl shadow-xl border border-gray-100 space-y-4">
-                        <h4 className="font-bold text-gray-700 flex items-center gap-2">Notas</h4>
+                    {/* Sección Notas y Switch de IVA */}
+                    <div className="flex-1 bg-white p-8 rounded-3xl shadow-xl border border-gray-100 space-y-6">
+                        <div className="flex items-center justify-between border-b pb-4">
+                            <h4 className="font-bold text-gray-700 flex items-center gap-2">Configuración y Notas</h4>
+                            
+                            {/* Switch para Exento de IVA */}
+                            <button
+                                type="button"
+                                onClick={() => setOrden({...orden, esExenta: !orden.esExenta})}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all ${
+                                    orden.esExenta 
+                                    ? 'bg-amber-100 text-amber-700 border border-amber-200' 
+                                    : 'bg-green-100 text-green-700 border border-green-200'
+                                }`}
+                            >
+                                {orden.esExenta ? <ShieldAlert size={18}/> : <ShieldCheck size={18}/>}
+                                {orden.esExenta ? 'Orden Exenta de IVA' : 'Orden Afecta a IVA'}
+                            </button>
+                        </div>
+
                         <textarea 
-                            className="w-full p-4 bg-gray-50 border border-gray-100 rounded-xl h-24 outline-none focus:ring-2 focus:ring-blue-500"
-                            placeholder="Ej: Entrega en bodega central..."
+                            className="w-full p-4 bg-gray-50 border border-gray-100 rounded-xl h-32 outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="Notas u observaciones adicionales..."
                             value={orden.notas}
                             onChange={e => setOrden({...orden, notas: e.target.value})}
                         />
-                        
+                    </div>
 
-                        <div className="w-full md:w-96 bg-white p-8 rounded-3xl shadow-xl border border-gray-100 space-y-3">
-                            <div className="flex justify-between text-gray-600" >
-                                <span>Subtotal ítems:</span>
-                                <span>${subTotal.toLocaleString('es-CL')}</span>
-                            </div>
-                            <div className="space-y-1 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
-                                <label className="text-xs font-bold text-blue-600 uppercase">Descuento Global ($)</label>
-                                <input 
-                                    type="number"
-                                    className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-right font-bold text-blue-700 outline-none focus:ring-2 focus:ring-blue-400"
-                                    value={orden.descuento}
-                                    onChange={e => setOrden({...orden, descuento: Number(e.target.value)})}
-                                />
-                            </div>
-                            <div className="flex justify-between font-bold text-gray-900 pt-2">
+                    {/* Resumen de Totales */}
+                    <div className="w-full md:w-96 bg-white p-8 rounded-3xl shadow-xl border border-gray-100 space-y-4 h-fit">
+                        <div className="flex justify-between text-gray-600">
+                            <span>Subtotal ítems:</span>
+                            <span className="font-semibold">${subTotal.toLocaleString('es-CL')}</span>
+                        </div>
+                        
+                        <div className="space-y-1 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
+                            <label className="text-xs font-bold text-blue-600 uppercase">Descuento Global ($)</label>
+                            <input 
+                                type="text"
+                                className="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-right font-bold text-blue-700 outline-none focus:ring-2 focus:ring-blue-400"
+                                value={formatearMiles(orden.descuento)}
+                                onChange={e => handleSoloDigito(e.target.value, (v) => setOrden({...orden, descuento: v}))}
+                            />
+                        </div>
+
+                        <div className="flex justify-between font-bold text-gray-900 border-t pt-2">
                             <span>Neto:</span>
                             <span>${neto.toLocaleString('es-CL')}</span>
-                            </div>
-                            <div className="flex justify-between text-gray-600">
-                                <span>IVA (19%):</span>
-                                <span>${iva.toLocaleString('es-CL')}</span>
-                            </div>
-                            <div className="flex justify-between text-3xl font-bold text-blue-600 border-t pt-4">
+                        </div>
+                        
+                        <div className="flex justify-between text-gray-600">
+                            <span>IVA (19%):</span>
+                            <span className={orden.esExenta ? 'line-through text-gray-400' : ''}>
+                                ${iva.toLocaleString('es-CL')}
+                            </span>
+                        </div>
+
+                        <div className={`flex justify-between text-3xl font-bold border-t pt-4 ${total < 0 ? 'text-red-600' : 'text-blue-600'}`}>
                             <span>Total:</span>
                             <span>${total.toLocaleString('es-CL')}</span>
                         </div>
-                        <button type="submit" className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold shadow-lg hover:bg-blue-700 transition-all flex items-center justify-center gap-2 mt-4">
+
+                        {total < 0 && (
+                            <p className="text-xs text-red-500 font-bold animate-pulse text-center">
+                                El total no puede ser negativo
+                            </p>
+                        )}
+
+                        <button 
+                            type="submit" 
+                            disabled={total < 0}
+                            className={`w-full py-4 text-white rounded-2xl font-bold shadow-lg transition-all flex items-center justify-center gap-2 mt-4 ${
+                                total < 0 ? 'bg-gray-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'
+                            }`}
+                        >
                             <Save size={20}/> Guardar Orden
                         </button>
-                        </div>
                     </div>
                 </div>
             </form>
         </div>
     );
 };
+
+
 
 export default NuevaOrden;
