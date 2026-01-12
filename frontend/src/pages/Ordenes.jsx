@@ -2,7 +2,8 @@ import { useEffect, useState } from "react"
 import clienteAxios from "../api/axios";
 import Swal from 'sweetalert2'
 import { Link } from 'react-router-dom';
-import { Plus, Search, FileText, Calendar, Trash2, Eye, Filter } from "lucide-react";
+import { Plus, Search, FileText, Calendar, Trash2, Eye, Filter, Printer } from "lucide-react";
+import { generarPDF } from "../utils/generarPDF";
 
 const Ordenes = () => {
     const [ordenes, setOrdenes] = useState([]);
@@ -172,6 +173,15 @@ const Ordenes = () => {
                                     >
                                         <Eye />
                                     </Link>
+
+                                    <button
+                                        onClick={() => generarPDF(o)}
+                                        className="-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-all"
+                                        title="Imprimir PDF"       
+                                    >
+                                        <Printer size={18} />
+                                    </button>
+
                                     <button 
                                         onClick={() => eliminarOrden(o._id, o.numeroOC)}
                                         className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
