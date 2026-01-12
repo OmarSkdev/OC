@@ -8,6 +8,8 @@ import Navbar from './components/Navbar'
 import EditarProveedor from './pages/EditarProveedor'
 import RutaProtegida from './components/RutasProtegidas'
 import NuevaOrden from './pages/NuevaOrden'
+import Ordenes from './pages/Ordenes'
+import EditarOrden from './pages/EditarOrden'
 //import './App.css'
 
 function App() {
@@ -24,6 +26,8 @@ function App() {
                   <Route path="/nuevo-proveedor" element={<NuevoProveedor />} />
                   <Route path="/editar-proveedor/:id" element={<EditarProveedor />} />
                   <Route path='/nueva-orden' element={<NuevaOrden />} />
+                  <Route path='/ordenes' element={<Ordenes />} />
+                  <Route path='/editar-orden/:id' element={<EditarOrden />} />
               </Route>           
               
         </Routes>

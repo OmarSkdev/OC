@@ -19,7 +19,7 @@
 
 a {
   font-weight: 500;
-  color: #edeef1;
+  /* color: #edeef1; */
   text-decoration: inherit;
 }
 a:hover {

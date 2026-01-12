@@ -1,10 +1,11 @@
 import express from "express";
 import Orden from "../modelos/Orden.js";
 import Proveedor from "../modelos/Proveedor.js";
+import checkAuth from "../middleware/authMiddleware.js"
 
 const router = express.Router();
 
-router.post("/orden", async (req, res) => {
+router.post("/orden", checkAuth, async (req, res) => {
     try {
         const { proveedor, items, poNumero } = req.body;
 
@@ -18,7 +19,7 @@ router.post("/orden", async (req, res) => {
 
         // Calcular Total
         // La fórmula aplicada es: $Total = \sum (cantidad \times precio)$
-        const totalCalculado = items.reduce((acu, item) => {
+        const totalCalculado = items.reduce((acc, item) => {
             const precio = Number(item.precio) || 0;
             const cantidad = Number(item.cantidad) || 0;
             return acc + (precio * cantidad);
@@ -46,16 +47,46 @@ router.post("/orden", async (req, res) => {
     }
 });
 
-router.get("/orden", async (req, res) => {
+router.get("/ordenes", async (req, res) => {
     try {
         const ordenes = await Orden.find()
             .populate("proveedor", "razonSocial rut email")
-            .sort({ creadoPor: -1 });
+            .sort({ creadoPor: -1 }); // Ordenar por fecha de creación
         res.json(ordenes);
             
     } catch (error) {
        res.status(500).json({ message: "Error listando órdenes"}) 
     }
 });
+
+router.put("/orden/:id", checkAuth, async (req, res) => {
+    try {
+        const { proveedor, items, poNumero } = req.body;
+
+        // Recalcular Total en el servidor por seguridad
+        const calcularTotal = items.reduce((acc, item) => {
+            return acc + (Number(item.precio) * Number(item.cantidad));
+        }, 0);
+
+        const ordenActualizada = await Orden.findByIdAndUpdate(req.params.id, 
+            { proveedor, items, poNumero, total: calcularTotal },
+            { new: true }
+        );
+
+        res.json({ message: 'Orden actualizada', orden: ordenActualizada });
+    } catch (error) {
+        res.status(500).json({ message: "Error al actualizar" });
+    }
+});
+
+// Ruta para obtener UNA sola orden por ID (necesaria para el formulario de edición)
+router.get("/orden/:id", checkAuth, async (req, res) => {
+    try {
+        const orden = await Orden.findById(req.params.id).populate("proveedor");
+        res.json(orden)
+    } catch (error) {
+        res.status(404).json({ message: "Orden no encontrada" });
+    }
+})
 
 export default router;

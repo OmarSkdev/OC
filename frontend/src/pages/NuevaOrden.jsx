@@ -111,8 +111,13 @@ const NuevaOrden = () => {
             const token = localStorage.getItem('token');
             const config = { headers: { "x-auth-token": token } };
 
-            const datosEnviar = { ...orden, subTotal, neto, iva, total };
-            await clienteAxios.post('/proveedor', datosEnviar, config);
+            const datosEnviar = 
+            { 
+                proveedor: orden.proveedor,
+                items: orden.items,
+                poNumero: orden.numeroOC
+             };
+            await clienteAxios.post('/orden', datosEnviar, config);
 
             Swal.fire('Guardado', 'Orden de Compra generada con éxito', 'success');
             navigate('/ordenes');
