@@ -25,6 +25,24 @@ router.post("/proveedor", [checkAuth, ...validarProveedor],
     async(req, res) => {
         try {
 
+            const { razonSocial, rut } = req.body;
+            // 1. Verificar si ya existe por Razón Social (ignorando mayúsculas/minúsculas)
+            const existeNombre = await Proveedor.findOne({
+                razonSocial: { $regex: new RegExp(`^${razonSocial}$`, "i")}
+            });
+
+            if (existeNombre) {
+                return res.status(400).json({message: `El proveedor "${razonSocial}" ya está registrado.`});
+            }
+
+            // 2. Verificar también por RUT para mayor seguridad
+            const existeRut = await Proveedor.findOne({ rut });
+            if (existeRut) {
+            return res.status(400).json({ 
+                    message: "Ya existe un proveedor con este RUT." 
+                });
+            }
+
             const nuevoProveedor = new Proveedor(req.body);
             await nuevoProveedor.save();
             res.status(201).json(nuevoProveedor);            

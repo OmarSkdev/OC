@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Building2, List, Plus, Save, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import clienteAxios from "../api/axios";
 import Swal from "sweetalert2";
+import ModalProveedor from "../components/ModalProveedor";
 
 const NuevaOrden = () => {
     const navigate = useNavigate();
@@ -24,6 +25,8 @@ const NuevaOrden = () => {
         cantidad: 1,
         precio: 0        
     });
+
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     useEffect(() => {
         const obtenerProveedores = async () => {
@@ -126,6 +129,14 @@ const NuevaOrden = () => {
         }
     };
 
+    // Función para manejar el nuevo proveedor creado
+    const handleNuevoProveedor = (proveedorGuardado) => {
+        // 1. Lo agregamos a la lista actual de proveedores
+        setProveedores([...proveedores, proveedorGuardado]);
+        // 2. Lo seleccionamos automáticamente en la OC
+        setOrden({ ...orden, proveedor: proveedorGuardado._id});
+    }
+
     return (
         <div className='w-full max-w-(--breakpoint-2xl) mx-auto px-8 py-10 space-y-8 bg-gray-50 min-h-screen'>
             <div className="flex items-center gap-4">
@@ -145,6 +156,15 @@ const NuevaOrden = () => {
                         <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
                             <Building2 size={16} className="text-blue-600" /> Proveedor
                         </label>
+
+                        {/* BOTÓN PARA ABRIR MODAL */}
+                        <button
+                            type="button"
+                            onClick={() => setIsModalOpen(true)}
+                            className="text-sm font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                        >
+                            <Plus size={16} /> Nuevo Proveedor
+                        </button>
                         <select 
                             className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
                             value={orden.proveedor}
@@ -157,6 +177,9 @@ const NuevaOrden = () => {
                             ))}                            
                         </select>
                     </div>
+
+                    
+
                     <div className="space-y-2">
                         <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
                             <List size={16} className="text-blue-600" /> N° OC
@@ -316,6 +339,14 @@ const NuevaOrden = () => {
                     </div>
                 </div>
             </form>
+
+            {/* RENDERIZAR MODAL */}
+            <ModalProveedor
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onProveedorCreado={handleNuevoProveedor}
+                proveedoresExistentes={proveedores}
+            />
         </div>
     );
 };
