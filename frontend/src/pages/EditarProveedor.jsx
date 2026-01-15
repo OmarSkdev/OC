@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom"
 import { ArrowLeft, Save } from "lucide-react"
 import clienteAxios from "../api/axios";
 import Swal from "sweetalert2";
+import { formatearRut, validarRut } from "../utils/validaciones";
+
 
 const EditarProveedor = () => {
     const { id } = useParams(); // Obtenemos el ID de la URL 
@@ -35,11 +37,31 @@ const EditarProveedor = () => {
     }, [id]);
 
     const handleChange = (e) => {
-        setProveedor({...proveedor, [e.target.name]: e.target.value});
-    };
+        const { name, value} = e.target;
+        if (name === 'rut') {
+            setProveedor({...proveedor, [name]: formatearRut(value) });
+        } else {
+            setProveedor({ ...proveedor, [name]: value });
+        }
+    };  
+
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        // 1. Validar campos mínimos (incluyendo dirección requerida por backend)
+        if([proveedor.razonSocial, proveedor.rut, proveedor.direccion].includes('')) {
+            return Swal.fire('Error', 'Razón Social, RUT y Dirección son campos obligatorios', 'error');
+        }
+
+        // 2. Validar algoritmo del RUT
+        if (!validarRut(proveedor.rut)) {
+            return Swal.fire({
+                icon: 'error',
+                title: 'RUT Inválido',
+                text: 'El RUT ingresado no es correcto. Por favor verifique el número y el dígito verificador.'
+            });
+        }
+        
         try {
             const token = localStorage.getItem('token');
             const config = { headers: { "x-auth-token": token } };

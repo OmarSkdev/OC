@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom"
 import clienteAxios from "../api/axios";
 import Swal from "sweetalert2";
+import { validarRut, formatearRut } from "../utils/validaciones";
 
 const NuevoProveedor = () => {
     const navigate = useNavigate();
@@ -16,19 +17,36 @@ const NuevoProveedor = () => {
     });
 
     const handleChange = (e) => {
-        setProveedor({ ...proveedor, [e.target.name]: e.target.value });
+        const { name, value } = e.target;
+
+        // Si el campo es 'rut', aplicamos el formato automáticamente
+        if (name === 'rut') {
+            setProveedor({ ...proveedor, [name]: formatearRut(value) });
+        } else {
+            setProveedor({ ...proveedor, [name]: value });
+        }
         
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         // VALIDACIÓN DE DATOS MINIMOS
-        if ([proveedor.razonSocial, proveedor.rut, proveedor.email].includes('')) {
+        if ([proveedor.razonSocial, proveedor.rut, proveedor.email, proveedor.direccion].includes('')) {
             Swal.fire({
                 icon: 'error',
                 title: 'Campos Obligatorios',
                 text: 'La Razón Social, el RUT y el Email son requeridos.'
             });
+            return;
+        }
+
+        // 2. VALIDACIÓN LÓGICA DEL RUT
+        if (!validarRut(proveedor.rut)) {
+                Swal.fire({
+                icon: 'error',
+                title: 'RUT Inválido',
+                text: 'El RUT ingresado no es válido. Por favor revise el número y el dígito verificador.'
+                });
             return;
         }
         // VALIDACIÓN DE formato EMAIL

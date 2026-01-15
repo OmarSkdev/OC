@@ -2,6 +2,8 @@ import { useState } from "react";
 import { X, Save, Building2 } from "lucide-react"
 import clienteAxios from "../api/axios";
 import Swal from 'sweetalert2';
+import { formatearRut, validarRut } from '../utils/validaciones';
+
 
 const ModalProveedor = ({ isOpen, onClose, onProveedorCreado, proveedoresExistentes }) => {
     const [nuevoProv, setNuevoProv] = useState({
@@ -12,10 +14,16 @@ const ModalProveedor = ({ isOpen, onClose, onProveedorCreado, proveedoresExisten
         telefono: ''
     });
 
+    
+
     if (!isOpen) return null;
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (!validarRut(nuevoProv.rut)) {
+            return Swal.fire('Error', 'El RUT ingresado no es válido (dígito verificador incorrecto)', 'error');
+        }
 
         // Limpiamos espacios en blanco extra
         const nombreLimpio = nuevoProv.razonSocial.trim();
