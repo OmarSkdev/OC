@@ -19,7 +19,7 @@ const Login = () => {
     useEffect(() => {
         if (!cargandoAuth && auth.conectado) {
             navigate
-            ('/proveedores');
+            ('/inicio');
         }
     }, [auth, cargandoAuth, navigate]);
 
@@ -33,7 +33,7 @@ const Login = () => {
             Swal.fire('Error', resultado.msg, 'error');
             setCargandoBtn(false);
         } else {
-            navigate('/proveedores');
+            navigate('/inicio');
         }
     };
 

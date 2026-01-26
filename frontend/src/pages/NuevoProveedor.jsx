@@ -1,9 +1,27 @@
-import { ArrowLeft, Briefcase, Building2, Hash, Mail, MapPin, Phone, Save } from "lucide-react";
+import { ArrowLeft, Building2, Hash, Icon, Mail, MapPin, Phone, Save } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom"
 import clienteAxios from "../api/axios";
 import Swal from "sweetalert2";
 import { validarRut, formatearRut } from "../utils/validaciones";
+
+const InputGroup = ({ label, name, icon: Icon, value, onChange, placeholder, type = "text", isFullWidth }) => (
+    <div className={`space-y-3 ${isFullWidth ? 'md:col-span-2' : ''}`}>
+        <label className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 px-1">
+            {/* Solo intenta renderizar si Icon existe y es válido */}
+            {Icon && typeof Icon === 'function' && <Icon size={14} className="text-blue-500" />} 
+            {label}
+        </label>
+        <input 
+            name={name}
+            type={type}
+            value={value}
+            onChange={onChange}
+            placeholder={placeholder}
+            className="w-full px-5 py-4 bg-slate-50/50 border border-slate-100 rounded-2xl focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium text-slate-700 placeholder:text-slate-300"
+        />
+    </div>
+)
 
 const NuevoProveedor = () => {
     const navigate = useNavigate();
@@ -99,99 +117,40 @@ return (
         </div>
             {/* Formulario Estilo Card */}
             <form onSubmit={handleSubmit} className="bg-white p-8 md:p-12 rounded-3xl shadow-xl shadow-gray-200/50 border border-gray-100">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
                     {/* Razón Social */}
-                    <div className="space-y-2">
-                        <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                            <Building2 size={16} className="text-blue-600" /> Razón Social
-                        </label>
-                        <input 
-                            name="razonSocial"
-                            value={proveedor.razonSocial}
-                            required
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                            placeholder="Nombre de la empresa"
-                            onChange={handleChange}
-                        />
-                    </div>
+                    <InputGroup label="Razón Social" name="razonSocial" icon={Building2} value={proveedor.razonSocial} 
+                        onChange={handleChange} placeholder="Ej: Transportes S.A." />
                     {/* RUT */}
-                    <div className="space-y-2">
-                        <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                            <Hash size={16} className="text-blue-600" /> RUT
-                        </label>
-                        <input 
-                            name="rut"
-                            value={proveedor.rut}
-                            required
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                            placeholder="12.345.678-9"
-                            onChange={handleChange}
-                        />
-                    </div>
+                    <InputGroup label="RUT" name="rut" icon={Hash} value={proveedor.rut} 
+                        onChange={(e) => setProveedor({... proveedor, rut: formatearRut(e.target.value)})} 
+                        placeholder="12.345.678-9" />
                     {/* Giro */}
-                    <div className="space-y-2">
-                        <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                            <Briefcase size={16} className="text-blue-600" /> Giro Comercial
-                        </label>
-                        <input 
-                            name="giro"
-                            value={proveedor.giro}
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                            onChange={handleChange}
-                        />
-                    </div>
+                    <InputGroup />
                     {/* Email */}
-                    <div className="space-y-2">
-                        <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                            <Mail size={16} className="text-blue-600" /> Email de Contacto
-                        </label>
-                        <input 
-                            name="email"
-                            value={proveedor.email}
-                            type="email"
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                            placeholder="ejemplo@empresa.com"
-                            onChange={handleChange}
-                            required
-                        />
-                    </div>
-                    {/* Teléfono */}
-                    <div className="space-y-2">
-                        <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                            <Phone size={16} className="text-blue-600" /> Teléfono
-                        </label>
-                        <input 
-                            name="telefono"
-                            value={proveedor.telefono}
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                            onChange={handleChange}
-                        />
-                    </div>
-
+                    <InputGroup label="Email Corporativo" name="email" icon={Mail} 
+                        value={proveedor.email} onChange={handleChange} type="email" />
+                    {/* Teléfono */}                    
+                    <InputGroup label="Teléfono" name="telefono" icon={Phone} 
+                        value={proveedor.telefono} onChange={handleChange} />
                     {/* Dirección */}
-                    <div className="space-y-2 md:col-span-2">
-                        <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                            <MapPin size={16} className="text-blue-600" /> Dirección de Casa Matriz
-                        </label>
-                        <input 
-                            name="direccion"
-                            value={proveedor.direccion}
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                            onChange={handleChange}
-                        />
-                    </div>
+                    <InputGroup label="Dirección Matriz" name="direccion" 
+                        icon={MapPin} value={proveedor.direccion} onChange={handleChange} isFullWidth />
                 </div>
-                <div className="mt-10 pt-8 border-t border-gray-100 flex justify-center">
+                <div className="mt-12 pt-10 border-t border-slate-50 flex justify-end">
                     <button 
                         type="submit"
-                        className="flex items-center gap-2 px-10 py-4 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-xl shadow-blue-200 active:scale-95"
+                        className="group flex items-center gap-3 px-12 py-4 bg-blue-600 text-white 
+                            rounded-2xl font-black hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 
+                            active:scale-95"                        
                     >
-                        <Save size={20} /> Guardar Proveedor
+                        <Save size={20} className="group-hover:rotate-12 transition-transform" /> 
+                            Guardar Proveedor
                     </button>
                 </div>
             </form>
     </div>
-)
-}
+);
+};
 
 export default NuevoProveedor;

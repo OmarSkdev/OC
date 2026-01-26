@@ -10,6 +10,7 @@ import RutaProtegida from './components/RutasProtegidas'
 import NuevaOrden from './pages/NuevaOrden'
 import Ordenes from './pages/Ordenes'
 import EditarOrden from './pages/EditarOrden'
+import Inicio from './pages/Inicio'
 //import './App.css'
 
 function App() {
@@ -22,6 +23,7 @@ function App() {
             <Routes>
               <Route path="/" element={<Login />} />
               <Route element={<RutaProtegida />}>
+                  <Route path='/inicio' element={<Inicio />} />
                   <Route path="/proveedores" element={<Proveedores />} />
                   <Route path="/nuevo-proveedor" element={<NuevoProveedor />} />
                   <Route path="/editar-proveedor/:id" element={<EditarProveedor />} />

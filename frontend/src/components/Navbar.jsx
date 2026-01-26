@@ -23,7 +23,7 @@ const Navbar = () => {
 
                     {/* Lado Izquierdo: Logo y Navegación */}
                     <div className="flex items-center gap-10">
-                        <Link to="/proveedores" className="flex items-center gap-2 group">
+                        <Link to="/inicio" className="flex items-center gap-2 group">
                             <div className="bg-blue-600 p-2 rounded-lg group-hover:rotate-12 transition-transform">
                                 <Building2 className="text-white" size={20} />
                             </div>
