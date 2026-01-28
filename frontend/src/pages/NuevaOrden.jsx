@@ -233,8 +233,15 @@ const NuevaOrden = () => {
                                 type="number"
                                 min="1"
                                 className="w-full px-4 py-2 bg-gray-50 border rounded-lg outline-none"
-                                value={itemActual.cantidad}
-                                onChange={e => setItemActual({...itemActual, cantidad: Number(e.target.value)})}
+                                // ✅ Usamos || '' para que si es 0 no se muestre molesto, o se limpie bien
+                                value={itemActual.cantidad === 0 ? '' : itemActual.cantidad}
+                                onChange={e => {
+                                    const valor = e.target.value;
+                                    setItemActual({
+                                        ...itemActual, 
+                                        cantidad: valor === '' ? 0 : Math.max(0, parseInt(valor))
+                                    });
+                                }}
                             />
                         </div>
                         <div className="md:col-span-2 space-y-1">
