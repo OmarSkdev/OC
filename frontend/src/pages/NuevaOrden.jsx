@@ -40,6 +40,28 @@ const NuevaOrden = () => {
         obtenerProveedores();
     }, []);
 
+    const [proximoNumero, setProximoNumero] = useState(null);
+
+    useEffect(() => {
+        const obtenerCorrelativo = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const config = { headers: { "x-auth-token": token } };
+
+                // Llamamos al nuevo endpoint que creamos arriba
+                const { data } = await clienteAxios.get('/siguiente-numero', config);
+                setProximoNumero(data.siguiente);
+
+                // ✅  Lo guardamos en el objeto 'orden' para que se envíe al hacer submit
+                setOrden(prev => ({ ...prev, numeroOC: data.siguiente }));
+            } catch (error) {
+                console.error("No se pudo obtener el número de orden");
+            }
+        };
+        obtenerCorrelativo();
+    },
+    []);
+
     const agregarItem = () => {
         if (!itemActual.descripcion || itemActual.precio <= 0) {
             return Swal.fire('Error', 'Debe ingresar descripción y precio válido', 'error');
@@ -118,7 +140,7 @@ const NuevaOrden = () => {
             { 
                 proveedor: orden.proveedor,
                 items: orden.items,
-                poNumero: orden.numeroOC
+                // poNumero: proximoNumero
              };
             await clienteAxios.post('/orden', datosEnviar, config);
 
@@ -186,9 +208,10 @@ const NuevaOrden = () => {
                         </label>
                         <input
                             className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
-                            value={orden.numeroOC}
-                            onChange={e => setOrden({...orden, numeroOC: e.target.value})}
+                            value={proximoNumero ? `OC-${proximoNumero}` : "Calculando ..."}
+                            // onChange={e => setOrden({...orden, numeroOC: e.target.value})}
                             required
+                            readOnly
                         />
                     </div>
                 </div>

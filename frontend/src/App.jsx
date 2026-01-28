@@ -28,6 +28,7 @@ function App() {
                   <Route path="/nuevo-proveedor" element={<NuevoProveedor />} />
                   <Route path="/editar-proveedor/:id" element={<EditarProveedor />} />
                   <Route path='/nueva-orden' element={<NuevaOrden />} />
+                  <Route path='/siguiente-numero' element={<NuevaOrden />} />
                   <Route path='/ordenes' element={<Ordenes />} />
                   <Route path='/editar-orden/:id' element={<EditarOrden />} />
               </Route>           

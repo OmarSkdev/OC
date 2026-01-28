@@ -7,7 +7,13 @@ const router = express.Router();
 
 router.post("/orden", checkAuth, async (req, res) => {
     try {
-        const { proveedor, items, poNumero } = req.body;
+        const { proveedor, items } = req.body;
+
+        // Siempre calculamos el último aquí para evitar duplicados si dos personas guardan a la vez
+        const ultimaOrden = await Orden.findOne().sort({ poNumero: -1 });
+
+        const ultimoNumeroValido = ultimaOrden ? Number(ultimaOrden.poNumero) : 0;
+        const nuevoNumero = ultimoNumeroValido + 1;
 
         // 1️⃣ Validar proveedor
         const existeProveedor = await Proveedor.findById(proveedor);
@@ -16,6 +22,8 @@ router.post("/orden", checkAuth, async (req, res) => {
                 message: "Proveedor no existe"
             });
         }
+
+        
 
         // Calcular Total
         // La fórmula aplicada es: $Total = \sum (cantidad \times precio)$
@@ -29,7 +37,7 @@ router.post("/orden", checkAuth, async (req, res) => {
         const nuevaOrden = new Orden({
             proveedor,
             items,
-            poNumero,
+            poNumero: nuevoNumero,
             total: totalCalculado,
             creadoPor: req.usuario._id // ID extraído del token JWT
         });
@@ -86,6 +94,20 @@ router.get("/orden/:id", checkAuth, async (req, res) => {
         res.json(orden)
     } catch (error) {
         res.status(404).json({ message: "Orden no encontrada" });
+    }
+})
+
+//Obtener el correlativo sugerido
+router.get("/siguiente-numero", checkAuth, async (req, res) => {
+    try {
+        //  Buscar la última orden para obtener el número más alto
+        const ultimaOrden = await Orden.findOne().sort({ poNumero: -1 });
+
+        // Definir el nuevo número (si no hay órdenes, empezamos en 1)
+        const actual = ultimaOrden ? Number(ultimaOrden.poNumero) : 0;
+        res.json({siguiente: actual + 1 });
+    } catch (error) {
+        res.status(500).json({ message: "Error al calcular el correlativo" });
     }
 })
 
